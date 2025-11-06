@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment Page</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body {
+    font-family: 'Poppins', Arial, sans-serif;
+    background:#f0f2f5;
+    margin:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding-top:20px;
+}
+#copyFeedback, #utrPopup {
+    display:none; 
+    position:fixed; 
+    top:0; left:0; width:100%; 
+    text-align:center; 
+    padding:10px 0; 
+    font-weight:600; 
+    z-index:2000;
+}
+#copyFeedback { background:green; color:#fff; }
+#utrPopup { background:green; color:#fff; top:20px; left:50%; transform:translateX(-50%); border-radius:8px; padding:12px 24px; box-shadow:0 4px 12px rgba(0,0,0,0.2); }
+
+.header {
+    background: #007bff;
+    color: #fff;
+    font-size: 28px;
+    font-weight: 700;
+    text-align: center;
+    padding: 20px 0;
+    width: 100%;
+    border-radius: 0;
+    margin: 0;
+}
+
+.payment-card {
+    background:#fff; 
+    width:100%; 
+    max-width:420px; 
+    border-radius:16px; 
+    padding:16px 20px; 
+    display:flex; 
+    flex-direction:column; 
+    gap:12px; 
+    margin-bottom:16px; 
+    box-shadow:0 6px 18px rgba(0,0,0,0.1);
+}
+
+.timer-row { display:flex; justify-content:space-between; align-items:center; font-weight:600; color:#555;}
+.timer-boxes { display:flex; align-items:center; gap:6px;}
+.timer-box { background:#007bff; color:#fff; padding:6px 14px; border-radius:8px; font-weight:700; min-width:36px; text-align:center;}
+.colon { font-weight:700; color:#555;}
+.row { display:flex; justify-content:space-between; align-items:center;}
+.label { font-weight:500; color:#555;}
+.value { display:flex; align-items:center; gap:12px; font-weight:700; color:#000;}
+.copy-btn { padding:10px 20px; background:#fff; color:#007bff; border:1px solid #007bff; border-radius:12px; cursor:pointer; font-weight:600; transition:0.2s;}
+.copy-btn:hover { background:#e6f0ff; transform:translateY(-2px);}
+#utrInput { padding:8px 12px; border:1px solid #ccc; border-radius:12px; font-size:16px; width:100%; }
+.transfer-info { 
+    color:#007bff; 
+    font-weight:600; 
+    font-size:16px; 
+    text-align:left; 
+    margin:8px 0; 
+    cursor:pointer; 
+    width: 100%;
+}
+.modal { display:none; position:fixed; z-index:100; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5);}
+.modal-content { background:#fff; margin:10% auto; padding:20px; border-radius:12px; max-width:420px; box-shadow:0 6px 18px rgba(0,0,0,0.2);}
+.close { float:right; font-size:28px; font-weight:bold; cursor:pointer; color:#aaa;}
+.close:hover { color:#000;}
+.tab-btn { flex:1; padding:10px; border:none; border-radius:6px; cursor:pointer; font-weight:600; margin-right:6px;}
+.tab-btn.active { background:#007bff; color:#fff;}
+.tab-btn.inactive { background:#ddd; color:#000;}
+.upi-apps { display:flex; flex-direction:column; gap:12px; max-width:420px; width:100%; margin-bottom:24px;}
+.upi-row { display:flex; justify-content:space-between; gap:12px;}
+.upi-btn { flex:1; height:90px; border-radius:16px; border:1px solid #ddd; background:#fff; display:flex; justify-content:center; align-items:center; cursor:pointer; text-decoration:none; box-shadow:0 4px 12px rgba(0,0,0,0.08); transition:0.3s;}
+.upi-btn img { height:50px; width:auto;}
+.upi-btn:hover { transform:scale(1.05); box-shadow:0 6px 18px rgba(0,0,0,0.12);}
+.utr-text { font-size:16px; font-weight:600; margin:12px 0; align-self:flex-start; width:100%; text-align:left; color:#007bff;}
+#utrWarning { font-size:14px; margin-top:6px; color:red; }
+</style>
+</head>
+<body>
+
+<div id="copyFeedback"></div>
+<div id="utrPopup">UTR Submitted Successfully</div>
+
+<div class="header">Payment</div>
+
+<div class="payment-card">
+  <div class="timer-row">
+    <span>Order will be closed in:</span>
+    <span class="timer-boxes">
+      <span class="timer-box" id="minutes">10</span>
+      <span class="colon">:</span>
+      <span class="timer-box" id="seconds">00</span>
+    </span>
+  </div>
+
+  <div class="row">
+    <span class="label">Amount</span>
+    <span class="value">
+      ₹<span id="amountValue">0</span>
+      <button class="copy-btn" id="copyAmountBtn">Copy</button>
+    </span>
+  </div>
+
+  <div class="row">
+    <span class="label">VPA/UPI</span>
+    <span class="value" id="upiValue">
+      ****@**** 
+      <button class="copy-btn" id="copyUpiBtn">Copy</button>
+    </span>
+  </div>
+</div>
+
+<div class="transfer-info" id="transferHeader">How to transfer money</div>
+
+<div id="transferModal" class="modal">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <h3>How to Transfer Money</h3>
+    <div style="display:flex; margin-bottom:12px;">
+      <button id="autoTab" class="tab-btn active">Automatic Payment</button>
+      <button id="manualTab" class="tab-btn inactive">Manual Payment</button>
+    </div>
+    <div id="autoContent">
+      <ol>
+        <li>Open your preferred UPI app (PhonePe, Google Pay, Paytm, BHIM).</li>
+        <li>Click the corresponding UPI button on this page.</li>
+        <li>Check prefilled details: Payee Name, Amount, UPI ID.</li>
+        <li>Click <strong>Pay / Send</strong>.</li>
+        <li>Wait for confirmation in the app.</li>
+      </ol>
+    </div>
+    <div id="manualContent" style="display:none;">
+      <ol>
+        <li>Click the <strong>Copy</strong> button next to the UPI ID above.</li>
+        <li>Open any UPI app or bank app.</li>
+        <li>Paste the copied UPI ID as recipient.</li>
+        <li>Enter the payment amount manually.</li>
+        <li>Add the transaction note: <em>Loan Payment</em>.</li>
+        <li>Double-check details and click <strong>Pay / Send</strong>.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<div class="upi-apps">
+  <div class="upi-row">
+    <a class="upi-btn" id="phonepeBtn" href="#"><img src="https://i.postimg.cc/HkkxT2Dr/IMG-0181.png" alt="PhonePe"></a>
+    <a class="upi-btn" id="paytmBtn" href="#"><img src="https://i.postimg.cc/6qzXPkQD/IMG-0182.png" alt="Paytm"></a>
+  </div>
+  <div class="upi-row">
+    <a class="upi-btn" id="gpayBtn" href="#"><img src="https://i.postimg.cc/bYLfqjyP/IMG-0183.png" alt="Google Pay"></a>
+    <a class="upi-btn" id="bhimBtn" href="#"><img src="https://i.postimg.cc/HnnZpRzW/IMG-0184.png" alt="BHIM"></a>
+  </div>
+</div>
+
+<div class="utr-text">Fill the UTR numbers after you done payment</div>
+
+<div class="payment-card" style="padding:16px 20px;">
+  <div class="row" style="flex-direction:column; align-items:flex-start; gap:8px;">
+    <div style="display:flex; align-items:center; gap:12px; width:100%;">
+      <span class="label" style="font-weight:600; font-size:16px;">UTR</span>
+      <input type="text" id="utrInput" placeholder="Enter 12-digit UTR Number" style="flex:1;">
+    </div>
+    <button id="submitUtrBtn" style="align-self:flex-start; padding:12px 24px; border:none; border-radius:50px; background:#007bff; color:#fff; font-weight:600; cursor:pointer; transition:0.2s; margin-top:4px; text-align:center; width:100%;">Submit UTR</button>
+    <div id="utrWarning"></div>
+    <div style="font-size:14px; margin-top:12px; line-height:1.5;">
+      <span style="color:red; font-weight:bold;">Notice:</span>
+      <ol style="padding-left:20px; margin:4px 0 0 0;">
+        <li>Without paying all your due loans on payment date, your repayment will be not updated.</li>
+        <li>Don't change the payment amount. Otherwise, the order cannot be closed.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<script>
+// Read URL parameters
+const urlParams = new URLSearchParams(window.location.search);
+let amount = urlParams.get('amount') || "0";
+let fullUpi = urlParams.get('upi') || "gpay-11257284773@okbizaxis";
+
+// Update Amount
+document.getElementById('amountValue').textContent = amount;
+
+// Update masked UPI
+const maskedUpi = fullUpi.replace(/^(.{6})(.*)(@.*)$/, "$1****$3");
+document.getElementById('upiValue').childNodes[0].textContent = maskedUpi + " ";
+
+// Timer
+let timeLeft = 10*60;
+setInterval(()=>{
+  let m=Math.floor(timeLeft/60);
+  let s=timeLeft%60;
+  document.getElementById('minutes').textContent = m<10?'0'+m:m;
+  document.getElementById('seconds').textContent = s<10?'0'+s:s;
+  timeLeft--;
+  if(timeLeft<0){document.getElementById('minutes').textContent='00'; document.getElementById('seconds').textContent='00';}
+},1000);
+
+// Copy Amount Feedback
+document.getElementById('copyAmountBtn').onclick = ()=>{
+    navigator.clipboard.writeText(amount).then(()=>{
+        const copyFeedback = document.getElementById('copyFeedback');
+        copyFeedback.textContent = "Copied: " + amount;
+        copyFeedback.style.display = "block";
+        setTimeout(()=>{copyFeedback.style.display="none";},3000);
+    });
+};
+
+// Copy UPI Feedback
+document.getElementById('copyUpiBtn').onclick = ()=>{
+    navigator.clipboard.writeText(fullUpi).then(()=>{
+        const copyFeedback = document.getElementById('copyFeedback');
+        copyFeedback.textContent = "Copied: " + fullUpi;
+        copyFeedback.style.display = "block";
+        setTimeout(()=>{copyFeedback.style.display="none";},3000);
+    });
+};
+
+// UTR Submit
+const utrPopup = document.getElementById('utrPopup');
+const submittedUTRs = [];
+document.getElementById('submitUtrBtn').onclick = ()=>{
+    const utrInput = document.getElementById('utrInput');
+    const utr = utrInput.value.trim();
+    const warning = document.getElementById('utrWarning');
+
+    if(!/^\d+$/.test(utr)){
+        warning.textContent = "UTR must be numeric";
+        return;
+    }
+    if(utr.length !== 12){
+        warning.textContent = "UTR must be 12 digits";
+        return;
+    }
+    if(submittedUTRs.includes(utr)){
+        warning.textContent = "You have submitted the same UTR";
+        return;
+    }
+
+    submittedUTRs.push(utr);
+    warning.textContent = "";
+    utrPopup.style.display = "block";
+    setTimeout(()=>{utrPopup.style.display="none";},3000);
+};
+
+// Modal
+const modal=document.getElementById("transferModal");
+document.getElementById("transferHeader").onclick=()=>{modal.style.display="block";}
+document.querySelector(".close").onclick=()=>{modal.style.display="none";}
+window.onclick=e=>{if(e.target==modal) modal.style.display="none";}
+
+// Tabs
+const autoTab=document.getElementById("autoTab");
+const manualTab=document.getElementById("manualTab");
+const autoContent=document.getElementById("autoContent");
+const manualContent=document.getElementById("manualContent");
+autoTab.onclick=()=>{
+  autoContent.style.display="block"; manualContent.style.display="none";
+  autoTab.classList.add("active"); autoTab.classList.remove("inactive");
+  manualTab.classList.add("inactive"); manualTab.classList.remove("active");
+};
+manualTab.onclick=()=>{
+  autoContent.style.display="none"; manualContent.style.display="block";
+  manualTab.classList.add("active"); manualTab.classList.remove("inactive");
+  autoTab.classList.add("inactive"); autoTab.classList.remove("active");
+};
+
+// Update UPI Links dynamically
+function updateUpiLinks(){
+  const link = `upi://pay?pa=${fullUpi}&pn=SmartRupiya&tn=Loan%20Payment&am=${encodeURIComponent(amount)}&cu=INR`;
+  ['phonepeBtn','paytmBtn','gpayBtn','bhimBtn'].forEach(id=>{
+    document.getElementById(id).href = link;
+  });
+}
+updateUpiLinks();
+</script>
+</body>
+</html>
